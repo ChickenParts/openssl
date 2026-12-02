@@ -41,7 +41,14 @@
  * http://developer.intel.com/design/security/rng/redist_license.htm
  */
 #define PROV_INTEL_SEC 22
+#ifdef OPENSSL_CHICAGO_BOOTSTRAP
+/* Windows 95 exposes the ANSI CryptoAPI provider entry point. */
+#define ACQUIRE_CONTEXT CryptAcquireContextA
+#define INTEL_DEF_PROV "Intel Hardware Cryptographic Service Provider"
+#else
+#define ACQUIRE_CONTEXT CryptAcquireContextW
 #define INTEL_DEF_PROV L"Intel Hardware Cryptographic Service Provider"
+#endif
 #endif
 
 size_t ossl_pool_acquire_entropy(RAND_POOL *pool)
@@ -86,7 +93,7 @@ size_t ossl_pool_acquire_entropy(RAND_POOL *pool)
     if (buffer != NULL) {
         size_t bytes = 0;
         /* poll the CryptoAPI PRNG */
-        if (CryptAcquireContextW(&hProvider, NULL, NULL, PROV_RSA_FULL,
+        if (ACQUIRE_CONTEXT(&hProvider, NULL, NULL, PROV_RSA_FULL,
                 CRYPT_VERIFYCONTEXT | CRYPT_SILENT)
             != 0) {
             if (CryptGenRandom(hProvider, bytes_needed, buffer) != 0)
@@ -106,7 +113,7 @@ size_t ossl_pool_acquire_entropy(RAND_POOL *pool)
     if (buffer != NULL) {
         size_t bytes = 0;
         /* poll the Pentium PRG with CryptoAPI */
-        if (CryptAcquireContextW(&hProvider, NULL,
+        if (ACQUIRE_CONTEXT(&hProvider, NULL,
                 INTEL_DEF_PROV, PROV_INTEL_SEC,
                 CRYPT_VERIFYCONTEXT | CRYPT_SILENT)
             != 0) {
