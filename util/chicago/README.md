@@ -21,3 +21,10 @@ This configuration uses the Win95 ANSI CryptoAPI provider and
 kernel-backed CryptoAPI implementation and a trusted entropy device.
 A TLS integration test must verify a trusted CA chain and hostname using
 an explicit certificate bundle.
+
+For an i386 Chicago link with LLD and the pinned MSVCRT import library,
+pass `@"$OPENSSL_SRC/util/chicago/legacy-msvcrt.rsp"`. It binds MinGW's
+32-bit `_stat32` import to the Win9x `_stat` export with the same
+36-byte layout. The bootstrap uses OpenSSL's IPv4 Winsock resolver,
+Win95 critical sections and interlocked exchange, and ANSI file paths.
+Fatal diagnostics go to stderr.

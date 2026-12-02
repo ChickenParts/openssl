@@ -146,6 +146,9 @@ typedef size_t socklen_t; /* Currently appears to be missing on VMS */
  * Some IPv6 implementations are broken, you can disable them in known
  * bad versions.
  */
+#if defined(OPENSSL_CHICAGO_BOOTSTRAP) && !defined(OPENSSL_USE_IPV6)
+#define OPENSSL_USE_IPV6 0
+#endif
 #if !defined(OPENSSL_USE_IPV6)
 #if defined(AF_INET6)
 #define OPENSSL_USE_IPV6 1

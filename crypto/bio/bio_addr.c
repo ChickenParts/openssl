@@ -827,7 +827,7 @@ int BIO_lookup_ex(const char *host, const char *service, int lookup_type,
             he = &he_fallback;
             switch (lookup_type) {
             case BIO_LOOKUP_CLIENT:
-                he_fallback_address = INADDR_LOOPBACK;
+                he_fallback_address = htonl(INADDR_LOOPBACK);
                 break;
             case BIO_LOOKUP_SERVER:
                 he_fallback_address = INADDR_ANY;

@@ -13,8 +13,12 @@
 #include <openssl/safestack.h>
 
 #if defined(_WIN32) && !defined(OPENSSL_SYS_UEFI)
-#include <tchar.h>
 #include <signal.h>
+#endif
+
+#if defined(_WIN32) && !defined(OPENSSL_SYS_UEFI) \
+    && !defined(OPENSSL_CHICAGO_BOOTSTRAP)
+#include <tchar.h>
 #ifdef __WATCOMC__
 #if defined(_UNICODE) || defined(__UNICODE__)
 #define _vsntprintf _vsnwprintf

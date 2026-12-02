@@ -446,7 +446,7 @@ CRYPTO_RWLOCK *CRYPTO_THREAD_lock_new(void)
         /* Don't set error, to avoid recursion blowup. */
         return NULL;
 
-#if !defined(_WIN32_WCE)
+#if !defined(_WIN32_WCE) && !defined(OPENSSL_CHICAGO_BOOTSTRAP)
     /* 0x400 is the spin count value suggested in the documentation */
     if (!InitializeCriticalSectionAndSpinCount(lock, 0x400)) {
         OPENSSL_free(lock);
@@ -519,6 +519,45 @@ void CRYPTO_THREAD_lock_free(CRYPTO_RWLOCK *lock)
 #define ONCE_ININIT 1
 #define ONCE_DONE 2
 
+#ifdef OPENSSL_CHICAGO_BOOTSTRAP
+/*
+ * Win95 exposes InterlockedExchange. Hold this guard only while
+ * reading or updating a once state so callbacks can invoke other
+ * once initializers without holding the guard.
+ */
+static LONG volatile once_guard;
+
+static void lock_once_state(void)
+{
+    while (InterlockedExchange(&once_guard, 1))
+        Sleep(1);
+}
+
+int CRYPTO_THREAD_run_once(CRYPTO_ONCE *once, void (*init)(void))
+{
+    for (;;) {
+        LONG state;
+
+        lock_once_state();
+        state = *once;
+        if (state == ONCE_UNINITED)
+            *once = ONCE_ININIT;
+        InterlockedExchange(&once_guard, 0);
+
+        if (state == ONCE_DONE)
+            return 1;
+        if (state == ONCE_UNINITED) {
+            init();
+            lock_once_state();
+            *once = ONCE_DONE;
+            InterlockedExchange(&once_guard, 0);
+            return 1;
+        }
+
+        Sleep(1);
+    }
+}
+#else
 /*
  * We don't use InitOnceExecuteOnce because that isn't available in WinXP which
  * we still have to support.
@@ -556,6 +595,7 @@ int CRYPTO_THREAD_run_once(CRYPTO_ONCE *once, void (*init)(void))
 
     return (*lock == ONCE_DONE);
 }
+#endif
 
 int ossl_thread_init_local(CRYPTO_THREAD_LOCAL *key, void (*cleanup)(void *))
 {

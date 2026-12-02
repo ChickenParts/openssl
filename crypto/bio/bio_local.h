@@ -11,6 +11,11 @@
 #include "internal/sockets.h"
 #include "internal/bio_addr.h"
 
+#ifdef OPENSSL_CHICAGO_BOOTSTRAP
+/* Reuse the resolver for Winsock without getaddrinfo. */
+#undef AI_PASSIVE
+#endif
+
 /* BEGIN BIO_ADDRINFO/BIO_ADDR stuff. */
 
 #ifndef OPENSSL_NO_SOCK
